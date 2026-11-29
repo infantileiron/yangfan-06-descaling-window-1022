@@ -25,7 +25,15 @@ def _record(sample_id, site, cohort, fixture, outlets, idle_days, hardness, grad
         "access": access,
         "priority": priority,
         "actual_minutes": None,
+        "crew_size": None,
     }
+
+
+def _crew_speedup(crew, grade, outlets):
+    """A second technician helps most on large, heavily scaled jobs."""
+    if crew == 1:
+        return 1.0
+    return max(0.58, 0.94 - 0.055 * grade - 0.02 * outlets)
 
 
 def demo_rows() -> list[dict]:
@@ -33,7 +41,7 @@ def demo_rows() -> list[dict]:
     rows = []
     base_fixture = dict(zip(FIXTURES, (0, 7, 16)))
     hardness_steps = dict(zip(HARDNESS_BANDS, (0, 1, 2)))
-    for cohort, prefix, count in (("训练", "T", 168), ("校准", "C", 36), ("核验", "V", 36)):
+    for cohort, prefix, count in (("训练", "T", 432), ("校准", "C", 60), ("核验", "V", 60)):
         for i in range(count):
             fixture = rng.choice(FIXTURES)
             outlets = rng.randint(1, 4)
@@ -41,6 +49,7 @@ def demo_rows() -> list[dict]:
             hardness = rng.choice(HARDNESS_BANDS)
             grade = rng.choices(GRADES, weights=(1, 3, 5, 4, 3), k=1)[0]
             access = rng.choice(ACCESS_TYPES)
+            crew = rng.choices((1, 2), weights=(6, 4), k=1)[0]
             row = _record(
                 f"QL-{prefix}{i + 1:03d}", rng.choice(SITES), cohort, fixture, outlets,
                 days, hardness, grade, access, rng.choice(PRIORITIES),
@@ -50,8 +59,9 @@ def demo_rows() -> list[dict]:
                 + 2 * hardness_steps[hardness] * grade + 7 * (access == "前台登记")
                 + 11 * (fixture == "落地式" and outlets >= 3 and grade >= 3)
                 + rng.gauss(0, 3 + 1.1 * grade)
-            )
+            ) * _crew_speedup(crew, grade, outlets)
             row["actual_minutes"] = max(1, round(minutes))
+            row["crew_size"] = crew
             rows.append(row)
     pending = (
         ("落地式", 3, 145, "高", 4, "前台登记", "高"),

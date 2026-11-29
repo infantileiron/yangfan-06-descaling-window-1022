@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends
 from src.business.profile import PROFILE
 from src.controllers import workspace
 from src.routes.dependencies import analyst, current_account, reviewer
-from src.schemas.requests import Import, ReviewRequest, RunRequest
-from src.services import audit, datasets, exports, reviews, runs
+from src.schemas.requests import AdditionRequest, Import, QuotaRequest, ReviewRequest, RunRequest
+from src.services import additions, audit, datasets, exports, reviews, runs
 
 router = APIRouter(dependencies=[Depends(current_account)])
 
@@ -33,6 +33,11 @@ def list_runs():
     return runs.list_runs()
 
 
+@router.get("/additions")
+def list_addition_summaries():
+    return additions.summaries()
+
+
 @router.post("/runs", status_code=202)
 def queue_run(body: RunRequest, account=Depends(analyst)):
     return runs.submit(body, account.email)
@@ -41,6 +46,21 @@ def queue_run(body: RunRequest, account=Depends(analyst)):
 router.add_api_route("/runs/{run_id}", workspace.run_details, methods=["GET"])
 router.add_api_route("/runs/{run_id}/csv", exports.download, methods=["GET"])
 router.add_api_route("/runs/{run_id}/handoff.csv", exports.signed_download, methods=["GET"])
+
+
+@router.get("/runs/{run_id}/additions")
+def addition_overview(run_id: str):
+    return additions.view(run_id)
+
+
+@router.put("/runs/{run_id}/additions/quota")
+def set_addition_quota(run_id: str, body: QuotaRequest, account=Depends(analyst)):
+    return additions.set_quota(run_id, body.minutes, account.email)
+
+
+@router.post("/runs/{run_id}/additions", status_code=201)
+def confirm_additions(run_id: str, body: AdditionRequest, account=Depends(analyst)):
+    return additions.confirm(run_id, body, account.email)
 
 
 @router.post("/runs/{run_id}/review", status_code=201)

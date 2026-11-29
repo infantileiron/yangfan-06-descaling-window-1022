@@ -223,3 +223,12 @@ tbody tr:hover { background: var(--side); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.additions { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 2px solid var(--accent); }
+.additions .work-head p { max-width: 60rem; }
+.quota-form, .addition-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: .8rem 0; }
+.quota-form label, .addition-form label { flex: 0 1 13rem; }
+.additions .addition-form label:last-of-type { flex: 1 1 100%; }
+.additions select[multiple] { min-height: 8rem; font-variant-numeric: tabular-nums; }
+.additions .metrics { margin: .6rem 0 1rem; }
+.additions h3 { margin-top: 1.2rem; }

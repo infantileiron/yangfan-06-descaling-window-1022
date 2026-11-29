@@ -35,5 +35,13 @@ def review_view(review):
     }
 
 
+def addition_view(addition):
+    return {
+        "id": addition.id, "group_name": addition.group_name, "samples": addition.samples,
+        "minutes": addition.minutes, "savings": addition.savings,
+        "actor": addition.actor, "created_at": utc(addition.created_at),
+    }
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}

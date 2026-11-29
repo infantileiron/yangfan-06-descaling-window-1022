@@ -7,9 +7,10 @@ import { navigate } from '../router/routes.js';
 import { escapeHtml as e, timeText } from '../utils/format.js';
 
 export async function runsPage(profile, account, id) {
-  const [runs, datasets] = await Promise.all([api.runs(), api.datasets()]);
+  const [runs, datasets, additions] = await Promise.all([api.runs(), api.datasets(), api.additionSummaries()]);
   const parameter = profile.parameter;
   const canSubmit = account.role === 'analyst' && datasets.length > 0;
+  const rows = runs.map(run => ({ ...run, ...(additions[run.id] || {}) }));
   const form = canSubmit ? `<form id="run-form">
     <label>计算单名称<input name="label" maxlength="100" placeholder="例如本班复核" required></label>
     <label>数据版本<select name="dataset_id">${datasets.map(row =>
@@ -23,12 +24,16 @@ export async function runsPage(profile, account, id) {
     html: heading(profile.labels.runs, profile.algorithm) +
       `<div class="board"><aside class="side"><h2>计算设置</h2>${form}</aside>
       <section class="work"><div class="work-head"><h2>计算记录</h2><button type="button" class="quiet" id="refresh-runs">刷新</button></div>
-      ${runs.length ? table([
+      ${rows.length ? table([
         {key:'label',label:'计算单'}, {key:'parameter',label:parameter.label}, {key:'status',label:'状态'},
-        {key:'created_at',label:'提交时间'},
-      ], runs, (run, column, value) => {
+        {key:'confirmed_savings',label:'已确认加派'}, {key:'created_at',label:'提交时间'},
+      ], rows, (run, column, value) => {
         if (column.key === 'label') return `<a href="#results/${run.id}">${e(value)}</a>`;
         if (column.key === 'status') return status(value);
+        if (column.key === 'confirmed_savings') {
+          if (!run.charged_minutes) return '<span class="muted">—</span>';
+          return `${e(run.charged_minutes)} 分扣减 · 省 ${e(value)} 分`;
+        }
         return column.key === 'created_at' ? e(timeText(value)) : e(value);
       }) : empty('等待首个计算单', '选择数据和参数后提交计算，随后可以在此查看记录。')}
       <details class="details"><summary>算法与适用边界</summary><p>${e(profile.method)}</p></details></section></div>`,
